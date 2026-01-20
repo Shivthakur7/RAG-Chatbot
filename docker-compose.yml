@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: pai_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - DATABASE_URL=mssql+pyodbc://ST%40shiv-server.database.windows.net:welcome%40123@shiv-server.database.windows.net:1433/free-sql-db-2145199?driver=ODBC+Driver+17+for+SQL+Server&Encrypt=yes&TrustServerCertificate=yes
+    restart: always
+
+  frontend:
+    build: ./frontend
+    container_name: pai_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
