@@ -1,8 +1,3 @@
-# SQLite Patch for ChromaDB on Debian 11 (Bullseye)
-__import__('pysqlite3')
-import sys
-sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.endpoints import router as api_router
