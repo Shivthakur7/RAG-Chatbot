@@ -1,15 +1,34 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import ReactMarkdown from 'react-markdown';
-import { Send, User, Bot } from 'lucide-react';
+import { Send, User, Bot, Trash2 } from 'lucide-react';
 
 const ChatInterface = () => {
+    const defaultGreeting = { role: 'assistant', content: 'Hello! I can answer questions about your uploaded documents. What would you like to know?' };
     const [query, setQuery] = useState('');
-    const [messages, setMessages] = useState([
-        { role: 'assistant', content: 'Hello! I can answer questions about your uploaded documents. What would you like to know?' }
-    ]);
+    const [messages, setMessages] = useState([defaultGreeting]);
     const [loading, setLoading] = useState(false);
     const messagesEndRef = useRef(null);
+
+    const fetchChatHistory = async () => {
+        try {
+            const response = await axios.get('http://localhost:8000/api/chat');
+            if (response.data && response.data.length > 0) {
+                setMessages(response.data.map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                })));
+            } else {
+                setMessages([defaultGreeting]);
+            }
+        } catch (error) {
+            console.error('Failed to fetch chat history', error);
+        }
+    };
+
+    useEffect(() => {
+        fetchChatHistory();
+    }, []);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -18,6 +37,17 @@ const ChatInterface = () => {
     useEffect(() => {
         scrollToBottom();
     }, [messages]);
+
+    const handleClearChat = async () => {
+        if (!window.confirm("Are you sure you want to clear your chat history?")) return;
+        try {
+            await axios.delete('http://localhost:8000/api/chat');
+            setMessages([defaultGreeting]);
+        } catch (error) {
+            console.error('Failed to clear chat history', error);
+            alert("Failed to clear chat history");
+        }
+    };
 
     const handleSend = async (e) => {
         e.preventDefault();
@@ -43,11 +73,19 @@ const ChatInterface = () => {
     return (
         <div className="flex flex-col h-[600px] bg-white rounded-lg shadow-sm border border-slate-200">
             {/* Header */}
-            <div className="p-4 border-b border-slate-100 bg-slate-50 rounded-t-lg">
+            <div className="p-4 border-b border-slate-100 bg-slate-50 rounded-t-lg flex justify-between items-center">
                 <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
                     <Bot className="w-5 h-5 text-indigo-600" />
                     Knowledge Assistant
                 </h2>
+                <button
+                    onClick={handleClearChat}
+                    className="flex items-center gap-1 text-sm text-slate-500 hover:text-red-600 transition-colors px-2 py-1 rounded hover:bg-red-50"
+                    title="Clear Chat"
+                >
+                    <Trash2 className="w-4 h-4" />
+                    Clear Chat
+                </button>
             </div>
 
             {/* Messages Area */}

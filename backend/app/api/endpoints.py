@@ -30,6 +30,12 @@ class DocumentResponse(BaseModel):
     filename: str
     upload_date: datetime
 
+class ChatMessageResponse(BaseModel):
+    id: int
+    role: str
+    content: str
+    timestamp: datetime
+
 @router.post("/upload")
 async def upload_file(
     file: UploadFile = File(...), 
@@ -107,3 +113,19 @@ async def delete_document(
     db.delete(doc)
     db.commit()
     return {"message": "Document deleted"}
+
+@router.get("/chat", response_model=List[ChatMessageResponse])
+async def get_chat_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return db.query(ChatMessage).filter(ChatMessage.user_id == current_user.id).order_by(ChatMessage.timestamp.asc()).all()
+
+@router.delete("/chat")
+async def clear_chat_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    db.query(ChatMessage).filter(ChatMessage.user_id == current_user.id).delete()
+    db.commit()
+    return {"message": "Chat history cleared"}
